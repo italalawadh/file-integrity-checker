@@ -5,7 +5,8 @@ from pathlib import Path
 import streamlit as st
 
 st.set_page_config(page_title="File Integrity Checker", page_icon="🔎", layout="centered")
-language = st.radio("Language / اللغة", ("English", "العربية"), horizontal=True)
+header = st.empty()
+language = st.radio("Language / اللغة", ("English", "العربية"), horizontal=True, key="display_language")
 is_arabic = language == "العربية"
 
 
@@ -13,9 +14,9 @@ def t(english, arabic):
     return arabic if is_arabic else english
 
 
-st.markdown("""
+header.markdown("""
 <style>
-[data-testid="stMainBlockContainer"] { max-width: 58rem; padding-top: 3rem; }
+[data-testid="stMainBlockContainer"] { max-width: 58rem; padding-top: 4.5rem; }
 [data-testid="stMainBlockContainer"] :is(h1,h2,h3,p) { text-align: ALIGN; }
 [data-testid="stTabs"] [role="tablist"] { direction: DIRECTION; gap: .65rem; }
 [data-testid="stTabs"] [role="tab"] { white-space: normal; min-height: 3rem; }
@@ -55,33 +56,31 @@ def show_details(upload):
     st.write(t("Filename extension", "امتداد الاسم"), Path(upload.name).suffix or t("None", "بدون امتداد"))
 
 
-verify, compare, about = st.tabs([t("Verify download", "التحقق من تنزيل"), t("Compare files", "مقارنة ملفين"), t("About", "عن المشروع")])
+verify, compare, about = st.tabs([t("File hash", "بصمة الملف"), t("Compare files", "مقارنة ملفين"), t("About", "عن المشروع")])
 
 with verify:
-    st.subheader(t("Verify against the publisher’s hash", "التحقق ببصمة الناشر"))
-    st.write(t("Copy the SHA-256 hash for the exact file and version from the official download page.", "انسخ بصمة SHA-256 الخاصة بنفس الملف والإصدار من صفحة التنزيل الرسمية."))
-    with st.form("verify_download"):
-        download = st.file_uploader(t("Downloaded file", "الملف الذي حمّلته"), key="download")
-        expected = st.text_input(t("Published SHA-256 hash", "بصمة SHA-256 المنشورة"), max_chars=256)
-        verify_clicked = st.form_submit_button(t("Verify file", "تحقّق من الملف"), type="primary")
+    st.subheader(t("Calculate the file hash", "حساب بصمة الملف"))
+    st.write(t("Upload a file to see its SHA-256 hash immediately.", "ارفع الملف لتظهر بصمة SHA-256 مباشرة."))
+    download = st.file_uploader(t("Downloaded file", "الملف الذي حمّلته"), key="download")
 
-    if verify_clicked:
-        expected = expected.strip().lower()
-        if download is None:
-            st.error(t("Choose a file first.", "اختر الملف أولًا."))
-        elif re.fullmatch(r"[0-9a-f]{64}", expected) is None:
-            st.error(t("Enter a SHA-256 hash with 64 hexadecimal characters (0–9, A–F).", "أدخل بصمة SHA-256 من 64 خانة، باستخدام الأرقام والحروف من A إلى F."))
-        else:
-            actual = fingerprint(download)
-            if actual == expected:
-                st.success(t("The file hash matches the reference hash.", "بصمة الملف تطابق البصمة المدخلة."))
-            else:
-                st.warning(t("The file hash differs from the reference hash.", "بصمة الملف تختلف عن البصمة المدخلة."))
-            show_details(download)
-            st.write(t("Computed file hash", "بصمة الملف المحسوبة"))
-            st.code(actual, language=None)
-            st.write(t("Reference hash", "البصمة المدخلة"))
-            st.code(expected, language=None)
+    if download is not None:
+        actual = fingerprint(download)
+        show_details(download)
+        st.write(t("Computed SHA-256 hash", "بصمة SHA-256 المحسوبة"))
+        st.code(actual, language=None)
+
+        with st.expander(t("Compare with a publisher’s hash (optional)", "المقارنة مع بصمة الناشر (اختياري)")):
+            expected = st.text_input(
+                t("Published SHA-256 hash", "بصمة SHA-256 المنشورة"),
+                max_chars=256,
+            ).strip().lower()
+            if expected:
+                if re.fullmatch(r"[0-9a-f]{64}", expected) is None:
+                    st.error(t("Enter 64 hexadecimal characters (0–9, A–F).", "أدخل 64 خانة من الأرقام والحروف من A إلى F."))
+                elif actual == expected:
+                    st.success(t("The file hash matches the reference hash.", "بصمة الملف تطابق البصمة المدخلة."))
+                else:
+                    st.warning(t("The file hash differs from the reference hash.", "بصمة الملف تختلف عن البصمة المدخلة."))
 
 with compare:
     st.subheader(t("Compare the contents of two files", "مقارنة محتوى ملفين"))
