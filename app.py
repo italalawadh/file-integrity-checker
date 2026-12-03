@@ -110,3 +110,5 @@ with about:
     st.write(t("Compare a file with a copy. Edit one character in the copy and compare again to see the hash change.", "قارن ملفًا بنسخة منه. عدّل حرفًا في النسخة وأعد المقارنة لترى كيف تتغيّر البصمة."))
     st.caption(t("Built with Python, Streamlit, and hashlib. Files are sent to the app server for hashing.", "التقنيات: Python وStreamlit وhashlib. تُرسل الملفات إلى خادم التطبيق لحساب البصمة."))
     st.markdown(t("[Source code on GitHub](https://github.com/italalawadh/file-integrity-checker)", "[الكود المصدري على GitHub](https://github.com/italalawadh/file-integrity-checker)"))
+
+    st.write(t("Developed by Talal Almutairi", "إعداد الطالب طلال المطيري"))
